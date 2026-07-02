@@ -96,44 +96,119 @@ Receiver board:
 6. PYTHON ANALYSIS
 --------------------------------
 Once you have data1.csv / data2.csv, the python/ folder turns them
-into lab-notebook tables and graphs. Requires Python 3 and the
-packages in python/requirements.txt (pyserial, pandas, matplotlib).
+into lab-notebook tables and graphs. See out.txt (project root) for
+a preview of exactly what the generated tables look like.
 
-Setup (using uv, or substitute your preferred venv/pip workflow):
-    cd python
-    uv venv
-    uv pip install -r requirements.txt
+--- 6.1 Install Python ---
+You need Python 3.9+ on the machine you'll run these scripts on
+(does not have to be the same machine running the Arduino IDE).
+Check with:
+    python3 --version
+If that fails, install Python 3 from https://www.python.org/ (or
+your OS package manager, e.g. "sudo apt install python3" on Debian/
+Ubuntu) first.
 
-Usage:
-  1. python/serial_logger.py --port <your-serial-port>
-       Live-echoes everything the receiver prints and appends each
-       "CSV," line into data/data1.csv or data/data2.csv, chosen
-       automatically from that row's own fibreLength value. Run it
-       once per loop-count setting; it appends, it doesn't overwrite.
-  2. python/validate_csv.py data/data1.csv   (and data2.csv)
-       Sanity-checks the file. Warns (doesn't fail) on repeated
-       trial numbers from separate sessions, which is normal.
-  3. python/analysis.py
-       Builds two tables per fibre length under output/tables/:
-         - per_trial_*  : every individual reading (lab-notebook
-           style), sorted by loop count then trial number.
-         - per_loop_*   : one row per loop count — the averages/
-           peaks you'd actually plot by hand — plus a computed
-           optical attenuation column (dB, relative to loops=0).
-       Saved as both .txt (aligned, easy to copy by hand) and .csv.
-       NOTE: averageADC/averageVoltage are averaged over the whole
-       trial including LED-off time, so they read low. maximumADC/
-       maximumVoltage is the physically meaningful peak signal —
-       lead with those when writing up or graphing by hand.
-  4. python/plots.py
-       Generates 7 PNGs under output/plots/ from the per-loop
-       tables, each overlaying 1 m vs 3 m: max/avg ADC, max/avg
-       voltage, error %, reception time, and attenuation (dB), all
-       vs loop count.
-  5. python/report_generator.py
-       Writes output/report.txt: a short summary per fibre length
-       (trials, peak signal, mean error %, best/worst trial,
-       attenuation at the highest loop count tested).
+--- 6.2 Create a virtual environment and install dependencies ---
+All required packages (pyserial, pandas, matplotlib) are listed in
+python/requirements.txt. Don't install them into your system Python
+directly -- use a virtual environment.
+
+  Option A -- uv (recommended, what this project was built/tested with):
+      1. Install uv if you don't have it:
+             curl -LsSf https://astral.sh/uv/install.sh | sh
+         (see https://docs.astral.sh/uv/ for Windows/other install methods)
+      2. From the project root:
+             cd python
+             uv venv
+             uv pip install -r requirements.txt
+
+  Option B -- plain venv + pip (if you don't want to install uv):
+             cd python
+             python3 -m venv .venv
+             source .venv/bin/activate      (Windows: .venv\Scripts\activate)
+             pip install -r requirements.txt
+         On Debian/Ubuntu, "python3 -m venv" can fail with
+         "ensurepip is not available" if the venv module isn't
+         installed -- fix with:
+             sudo apt install python3-venv
+         then retry the "python3 -m venv .venv" command above.
+
+Either way this creates python/.venv/ containing an isolated Python
+with the three packages installed. It's git-ignored on purpose --
+recreate it any time with the commands above, don't commit it.
+
+--- 6.3 Running the scripts ---
+You can either activate the venv once per terminal session
+("source .venv/bin/activate", then just run "python script.py"), or
+call the venv's Python directly without activating, e.g.
+".venv/bin/python script.py" (".venv\Scripts\python.exe script.py"
+on Windows). Examples below use the "activated" form for brevity;
+all commands are run from inside the python/ directory unless noted.
+
+  1. serial_logger.py -- capture trials as you run them
+         python serial_logger.py --port /dev/ttyACM0
+     (Windows: something like --port COM3. Find your port in the
+     Arduino IDE's Tools > Port menu, or "ls /dev/tty*" on Linux/Mac
+     before and after plugging in the receiver to spot the new one.)
+
+     This live-echoes everything the receiver prints to your
+     terminal (so it doubles as a Serial Monitor) and appends every
+     "CSV," line into data/data1.csv or data/data2.csv, chosen
+     automatically from that row's own fibreLength value -- you
+     don't need to tell it which file to use.
+
+     Run this once per loop-count setting (per section 5, step 2 --
+     the receiver only asks for the loop count at boot): reset the
+     receiver, answer its fibre-length/loops prompts, let a few
+     trials log, then Ctrl+C, change the loop count, and repeat. It
+     always appends, never overwrites, so data collects across runs.
+
+     If you'd rather not use this script, you can instead copy
+     "CSV," lines out of the Serial Monitor by hand into data1.csv /
+     data2.csv yourself -- just put the 13-column header from
+     section 5 as the first line of each file.
+
+  2. validate_csv.py -- sanity-check what you've collected
+         python validate_csv.py data/data1.csv
+         python validate_csv.py data/data2.csv
+     Checks column counts and value ranges. Warns (doesn't fail) on
+     repeated trial numbers from separate sessions -- that's normal,
+     since the receiver resets trialNumber to 1 every boot.
+
+  3. analysis.py -- build the tables
+         python analysis.py
+     Reads data/data1.csv and data/data2.csv (skips whichever one
+     doesn't exist yet) and writes, under output/tables/:
+       - per_trial_1m.txt / .csv, per_trial_3m.txt / .csv
+             Every individual reading, sorted by loop count then
+             trial number -- the "write this down" table.
+       - per_loop_1m.txt / .csv, per_loop_3m.txt / .csv
+             One row per loop count -- the averages/peaks you'd
+             actually plot by hand -- plus a computed optical
+             attenuation column (dB, relative to the loops=0
+             baseline of that same fibre length).
+     The .txt files are plain aligned text, easy to copy by hand;
+     the .csv files feed plots.py. NOTE: averageADC/averageVoltage
+     are averaged over the whole trial including LED-off time, so
+     they read low -- maximumADC/maximumVoltage is the physically
+     meaningful peak signal; lead with those when graphing by hand.
+
+  4. plots.py -- build the graphs
+         python plots.py
+     Reads analysis.py's per-loop tables and writes 7 PNGs under
+     output/plots/, each overlaying 1 m vs 3 m as two lines: max ADC,
+     avg ADC, max voltage, avg voltage, error %, reception time, and
+     attenuation (dB) -- all vs loop count.
+
+  5. report_generator.py -- build the written summary
+         python report_generator.py
+     Writes output/report.txt: trials, peak signal, mean error %,
+     best/worst trial, and attenuation at the highest loop count
+     tested, per fibre length.
+
+  Re-run any of steps 2-5 any time you log more data with
+  serial_logger.py -- they always regenerate from the current
+  contents of data/data1.csv and data/data2.csv.
 
 --------------------------------
 7. CALIBRATION NOTE
@@ -197,3 +272,4 @@ python/
 
 context.md                - overall project context and rationale
 PYTHON_SCRIPTS_PLAN.txt   - detailed spec for the python/ scripts
+out.txt                    - preview of what analysis.py's tables look like
