@@ -76,21 +76,67 @@ Receiver board:
        b) One line starting with "CSV," containing the same
           data in a fixed, machine-readable column order:
 
-          CSV,trialNumber,fibreLength,loops,averageADC,
-          maximumADC,averageVoltage,maximumVoltage,
+          CSV,trialNumber,fibreLength,loops,receptionTime,
+          averageADC,maximumADC,averageVoltage,maximumVoltage,
           charactersReceived,errors,errorPercentage,
           protocolDetected,frameValid
 
-  5. To build a dataset for later analysis, copy every line
-     that starts with "CSV," out of the Serial Monitor into a
-     text file:
-       - data1.csv  for the 1 m fibre runs
-       - data2.csv  for the 3 m fibre runs
-     These are intended to be read later by Python scripts for
-     plotting/summary statistics (not included in this repo yet).
+  5. To build a dataset for analysis, either:
+       a) run python/serial_logger.py (see section 6 below) to
+          capture "CSV," lines straight into data1.csv/data2.csv
+          automatically as you run trials, or
+       b) copy the "CSV," lines out of the Serial Monitor by hand
+          into a CSV file with the column header above as its
+          first row.
+     Remember: "vs loops" data needs one receiver run per loop
+     count (0, 1, 2, ... 10), each appended to the same file —
+     the loop count is fixed for a whole run, not per-trial.
 
 --------------------------------
-6. CALIBRATION NOTE
+6. PYTHON ANALYSIS
+--------------------------------
+Once you have data1.csv / data2.csv, the python/ folder turns them
+into lab-notebook tables and graphs. Requires Python 3 and the
+packages in python/requirements.txt (pyserial, pandas, matplotlib).
+
+Setup (using uv, or substitute your preferred venv/pip workflow):
+    cd python
+    uv venv
+    uv pip install -r requirements.txt
+
+Usage:
+  1. python/serial_logger.py --port <your-serial-port>
+       Live-echoes everything the receiver prints and appends each
+       "CSV," line into data/data1.csv or data/data2.csv, chosen
+       automatically from that row's own fibreLength value. Run it
+       once per loop-count setting; it appends, it doesn't overwrite.
+  2. python/validate_csv.py data/data1.csv   (and data2.csv)
+       Sanity-checks the file. Warns (doesn't fail) on repeated
+       trial numbers from separate sessions, which is normal.
+  3. python/analysis.py
+       Builds two tables per fibre length under output/tables/:
+         - per_trial_*  : every individual reading (lab-notebook
+           style), sorted by loop count then trial number.
+         - per_loop_*   : one row per loop count — the averages/
+           peaks you'd actually plot by hand — plus a computed
+           optical attenuation column (dB, relative to loops=0).
+       Saved as both .txt (aligned, easy to copy by hand) and .csv.
+       NOTE: averageADC/averageVoltage are averaged over the whole
+       trial including LED-off time, so they read low. maximumADC/
+       maximumVoltage is the physically meaningful peak signal —
+       lead with those when writing up or graphing by hand.
+  4. python/plots.py
+       Generates 7 PNGs under output/plots/ from the per-loop
+       tables, each overlaying 1 m vs 3 m: max/avg ADC, max/avg
+       voltage, error %, reception time, and attenuation (dB), all
+       vs loop count.
+  5. python/report_generator.py
+       Writes output/report.txt: a short summary per fibre length
+       (trials, peak signal, mean error %, best/worst trial,
+       attenuation at the highest loop count tested).
+
+--------------------------------
+7. CALIBRATION NOTE
 --------------------------------
 ADC_THRESHOLD in receiver/Config.h (default 500) decides what
 analog reading counts as "light on". This is not guaranteed to
@@ -102,7 +148,7 @@ the box. Before running real trials:
     ADC_THRESHOLD in receiver/Config.h if needed, then re-upload.
 
 --------------------------------
-7. TROUBLESHOOTING
+8. TROUBLESHOOTING
 --------------------------------
   - The transmitter and receiver must agree on timing and the
     protocol strings. DOT_TIME, DASH_TIME, SYMBOL_GAP,
@@ -118,7 +164,7 @@ the box. Before running real trials:
     above first — a wrong ADC_THRESHOLD is the most common cause.
 
 --------------------------------
-8. FILE LAYOUT
+9. FILE LAYOUT
 --------------------------------
 transmitter/
   Transmitter.ino   - setup()/loop(), sends the framed message
@@ -136,4 +182,18 @@ receiver/
   Report.h           - human-readable report + CSV line printing
   plan.md            - detailed implementation spec for this side
 
-context.md           - overall project context and rationale
+python/
+  requirements.txt      - pyserial, pandas, matplotlib
+  schema.py              - shared CSV column list/types
+  serial_logger.py       - captures "CSV," lines into data*.csv
+  validate_csv.py        - sanity-checks a data*.csv file
+  analysis.py             - builds the per-trial/per-loop tables
+  plots.py                - builds the 7 comparison PNGs
+  report_generator.py    - writes the summary report.txt
+  data/                   - data1.csv (1m) / data2.csv (3m)
+  output/tables/          - generated tables (.txt and .csv)
+  output/plots/           - generated PNGs
+  output/report.txt       - generated summary
+
+context.md                - overall project context and rationale
+PYTHON_SCRIPTS_PLAN.txt   - detailed spec for the python/ scripts

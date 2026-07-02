@@ -1,1 +1,10 @@
 *.md
+
+# Python
+__pycache__/
+*.pyc
+python/.venv/
+
+# Regenerable plot images (rerun python/plots.py to recreate)
+python/output/plots/*.png
+PYTHON_SCRIPTS_PLAN.txt

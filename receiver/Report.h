@@ -90,8 +90,8 @@ inline void printTrialReport(const ReceiverContext &ctx)
  *          PRINT CSV LINE
  *
  *  Column order (must stay stable):
- *  CSV,trialNumber,fibreLength,loops,averageADC,
- *  maximumADC,averageVoltage,maximumVoltage,
+ *  CSV,trialNumber,fibreLength,loops,receptionTime,
+ *  averageADC,maximumADC,averageVoltage,maximumVoltage,
  *  charactersReceived,errors,errorPercentage,
  *  protocolDetected,frameValid
  *******************************************************/
@@ -107,6 +107,8 @@ inline void printCSV(const ReceiverContext &ctx)
     Serial.print(exp.fibreLength);
     Serial.print(F(","));
     Serial.print(exp.loops);
+    Serial.print(F(","));
+    Serial.print(trial.receptionTime);
     Serial.print(F(","));
     Serial.print(trial.averageADC);
     Serial.print(F(","));

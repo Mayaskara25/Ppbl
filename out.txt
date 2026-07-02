@@ -1,0 +1,62 @@
+================================================================
+ EXAMPLE OUTPUT LAYOUT -- python/analysis.py tables
+ (generated from synthetic 1 m fibre data, for preview only)
+================================================================
+
+Running python/analysis.py produces TWO tables per fibre length,
+saved under python/output/tables/ as both .txt (below, for copying
+by hand into a lab notebook) and .csv (for plots.py / a spreadsheet).
+
+----------------------------------------------------------------
+ 1) PER-TRIAL TABLE  ->  output/tables/per_trial_1m.txt
+    Every individual reading, sorted by loop count then trial
+    number. This is the "write down every reading" table.
+----------------------------------------------------------------
+# NOTE: averageADC/averageVoltage are duty-cycle-deflated (averaged over the
+# whole trial including LED-off samples). Treat maximumADC/maximumVoltage as
+# the physically meaningful peak signal.
+ trialNumber  fibreLength  loops  receptionTime  maximumADC  averageADC  maximumVoltage  averageVoltage  charactersReceived  errors  errorPercentage  protocolDetected  frameValid
+           1          1.0      0          15000         950         520            4.64            2.54                  12       0             0.00                 1           1
+           2          1.0      0          15100         940         515            4.60            2.52                  12       0             0.00                 1           1
+           1          1.0      2          15050         860         470            4.20            2.30                  12       0             0.00                 1           1
+           2          1.0      2          15200         855         465            4.18            2.27                  12       1             8.33                 1           0
+           1          1.0      5          15000         760         410            3.71            2.00                  12       0             0.00                 1           1
+           2          1.0      5          15100         750         405            3.67            1.98                  12       0             0.00                 1           1
+           1          1.0      8          15200         640         350            3.13            1.71                  10       2            16.67                 1           0
+           2          1.0      8          15150         650         355            3.18            1.74                  11       1             8.33                 1           0
+           1          1.0     10          15300         540         300            2.64            1.47                   9       3            25.00                 1           0
+           1          1.0     10          15310         541         301            2.65            1.47                   9       3            25.00                 1           0
+
+----------------------------------------------------------------
+ 2) PER-LOOP-COUNT TABLE  ->  output/tables/per_loop_1m.txt
+    One row per loop count -- the averages/peaks you'd actually
+    plot by hand on paper, plus the computed attenuation column.
+----------------------------------------------------------------
+# NOTE: averageADC/averageVoltage are duty-cycle-deflated (averaged over the
+# whole trial including LED-off samples). Treat maximumADC/maximumVoltage as
+# the physically meaningful peak signal.
+ loops  trials  maximumADC  averageADC  maximumVoltage  averageVoltage  averageReceptionTime  errorPercentage  framesValid  framesTotal  attenuationRatio  attenuation_dB
+     0       2         950       517.5            4.64           2.530               15050.0             0.00            2            2            1.0000            0.00
+     2       2         860       467.5            4.20           2.285               15125.0             4.16            1            2            0.9052           -0.43
+     5       2         760       407.5            3.71           1.990               15050.0             0.00            2            2            0.7996           -0.97
+     8       2         650       352.5            3.18           1.725               15175.0            12.50            0            2            0.6853           -1.64
+    10       2         541       300.5            2.65           1.470               15305.0            25.00            0            2            0.5711           -2.43
+
+----------------------------------------------------------------
+ Columns, briefly
+----------------------------------------------------------------
+loops                 - number of fibre-coil loops for that run
+trials                - how many trials were logged at that loop count
+maximumADC/Voltage    - peak signal (lead with this for graphing)
+averageADC/Voltage    - duty-cycle-deflated, secondary reference
+averageReceptionTime  - ms to receive one full framed message
+errorPercentage       - mean message/character decode loss (%)
+framesValid/Total     - how many trials decoded cleanly
+attenuationRatio      - maximumVoltage(loops) / maximumVoltage(0)
+attenuation_dB        - 10*log10(attenuationRatio); 0 dB at loops=0
+
+The 3 m fibre condition (per_trial_3m.txt / per_loop_3m.txt) has the
+identical column layout, just read from data2.csv.
+
+This file is a static preview built from throwaway synthetic data --
+python/data/ and python/output/ hold the real, regenerable files.

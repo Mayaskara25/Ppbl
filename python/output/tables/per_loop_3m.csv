@@ -1,0 +1,6 @@
+loops,trials,maximumADC,averageADC,maximumVoltage,averageVoltage,averageReceptionTime,errorPercentage,framesValid,framesTotal,attenuationRatio,attenuation_dB
+0,2,700,377.5,3.42,1.845,15050.0,0.0,2,2,1.0,0.0
+2,2,610,327.5,2.98,1.6,15125.0,4.16,1,2,0.8713,-0.6
+5,2,510,277.5,2.49,1.355,15050.0,8.33,0,2,0.7281,-1.38
+8,2,410,222.5,2.0,1.09,15175.0,25.0,0,2,0.5848,-2.33
+10,1,320,180.0,1.56,0.88,15300.0,41.67,0,1,0.4561,-3.41
