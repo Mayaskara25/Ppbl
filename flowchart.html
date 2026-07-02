@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Optical Fibre Morse Project - Flowcharts</title>
+<style>
+  body {
+    background: #121212;
+    color: #e0e0e0;
+    font-family: Arial, Helvetica, sans-serif;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 16px 60px 16px;
+  }
+
+  h1 {
+    font-size: 1.4em;
+    font-weight: normal;
+    border-bottom: 1px solid #333;
+    padding-bottom: 10px;
+  }
+
+  h2 {
+    font-size: 1.1em;
+    font-weight: normal;
+    color: #cfcfcf;
+    border-bottom: 1px solid #333;
+    padding-bottom: 6px;
+    margin-top: 48px;
+  }
+
+  .flowchart {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 20px;
+  }
+
+  .box {
+    border: 1px solid #555;
+    background: #1e1e1e;
+    color: #e0e0e0;
+    padding: 10px 16px;
+    text-align: center;
+    width: 300px;
+    box-sizing: border-box;
+    font-size: 0.9em;
+  }
+
+  .note {
+    border: 1px dashed #555;
+    background: #1a1a1a;
+    color: #999;
+    font-size: 0.8em;
+    width: 300px;
+  }
+
+  .arrow {
+    color: #777;
+    font-size: 1.2em;
+    line-height: 1;
+    margin: 4px 0;
+  }
+
+  .branch-row {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  .branch-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .branch-col .box {
+    width: 220px;
+  }
+
+  .branch-label {
+    color: #999;
+    font-size: 0.75em;
+    margin-bottom: 4px;
+  }
+
+  .loop-note {
+    color: #888;
+    font-size: 0.8em;
+    font-style: italic;
+    text-align: center;
+    margin-top: 6px;
+  }
+
+  .side-note-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0;
+  }
+
+  .side-arrow {
+    color: #666;
+    font-size: 0.9em;
+  }
+</style>
+</head>
+<body>
+
+<h1>Optical Fibre Morse Project — Flowcharts</h1>
+
+<!-- ============================================================ -->
+<!-- 1. SYSTEM OVERVIEW                                            -->
+<!-- ============================================================ -->
+<h2>1. System Overview</h2>
+<div class="flowchart">
+
+  <div class="box">Transmitter: fixed payload → Morse encode</div>
+  <div class="arrow">↓</div>
+
+  <div class="box">LED pulses → optical fibre (1 m or 3 m, N loops)</div>
+  <div class="arrow">↓</div>
+
+  <div class="box">Photodiode on receiver picks up light pulses</div>
+  <div class="arrow">↓</div>
+
+  <div class="box">Receiver: decode → verify → compute statistics</div>
+  <div class="arrow">↓</div>
+
+  <div class="box">Serial output: human-readable report + "CSV," line</div>
+  <div class="arrow">↓</div>
+
+  <div class="box">(Later) Python: read data1.csv / data2.csv, plot &amp; compare</div>
+
+</div>
+
+<!-- ============================================================ -->
+<!-- 2. TRANSMITTER FLOW                                           -->
+<!-- ============================================================ -->
+<h2>2. Transmitter Flow (Transmitter.ino)</h2>
+<div class="flowchart">
+
+  <div class="box">setup(): init LED pin + serial, count expected chars/symbols</div>
+  <div class="arrow">↓</div>
+
+  <div class="box">loop(): TOTAL_TRIALS reached?</div>
+  <div class="arrow">↓</div>
+
+  <div class="branch-row">
+    <div class="branch-col">
+      <div class="branch-label">no</div>
+      <div class="box">Send preamble "VVVVV" + "START" (if protocol enabled)</div>
+    </div>
+    <div class="branch-col">
+      <div class="branch-label">yes</div>
+      <div class="box">Halt: delay forever</div>
+    </div>
+  </div>
+  <div class="arrow">↓</div>
+
+  <div class="box">Send payload "OPTICAL FIBRE" (timed, dot/dash pulses)</div>
+  <div class="arrow">↓</div>
+
+  <div class="box">Send "END" (if protocol enabled)</div>
+  <div class="arrow">↓</div>
+
+  <div class="box">Print transmitter report (chars/sec, symbols/sec, tx time)</div>
+  <div class="arrow">↓</div>
+
+  <div class="box">Delay TRIAL_DELAY (5 s)</div>
+  <div class="loop-note">↑ back to loop() / TOTAL_TRIALS check</div>
+
+</div>
+
+<!-- ============================================================ -->
+<!-- 3. RECEIVER FLOW                                              -->
+<!-- ============================================================ -->
+<h2>3. Receiver Flow (Receiver.ino)</h2>
+<div class="flowchart">
+
+  <div class="box">setup(): init serial, configureExperiment (ask fibre length &amp; loops)</div>
+  <div class="arrow">↓</div>
+
+  <div class="box">IDLE: sample ADC, wait for light to turn on</div>
+  <div class="arrow">↓</div>
+
+  <div class="box">Light detected → start trial. ENABLE_PROTOCOL?</div>
+  <div class="arrow">↓</div>
+
+  <div class="branch-row">
+    <div class="branch-col">
+      <div class="branch-label">yes</div>
+      <div class="box">WAIT_FOR_PREAMBLE → SYNC → WAIT_FOR_START</div>
+    </div>
+    <div class="branch-col">
+      <div class="branch-label">no</div>
+      <div class="box">skip straight to payload</div>
+    </div>
+  </div>
+  <div class="arrow">↓</div>
+
+  <div class="box">RECEIVE_PAYLOAD: decode letters + spaces into message</div>
+  <div class="arrow">↓</div>
+
+  <div class="box">WAIT_FOR_END: detect "END" token (if protocol enabled)</div>
+  <div class="arrow">↓</div>
+
+  <div class="box">VERIFY_MESSAGE: compare to expected payload, count errors</div>
+  <div class="arrow">↓</div>
+
+  <div class="box">CALCULATE_STATISTICS: average/max ADC + voltage, error %</div>
+  <div class="arrow">↓</div>
+
+  <div class="box">PRINT_REPORT → PRINT_CSV</div>
+  <div class="loop-note">↑ back to IDLE, wait for next trial</div>
+
+  <div class="side-note-row">
+    <span class="side-arrow">⇠ from any receiving state</span>
+    <div class="note box">No light activity for 10 s (RECEIVE_TIMEOUT_MS) → abort trial → VERIFY_MESSAGE (marked invalid)</div>
+  </div>
+
+</div>
+
+</body>
+</html>
